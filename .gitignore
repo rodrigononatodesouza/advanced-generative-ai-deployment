@@ -1,0 +1,68 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+*.egg
+*.egg-info/
+build/
+dist/
+
+# Virtual envs
+.venv/
+venv/
+env/
+ENV/
+
+# uv
+.uv/
+
+# IDEs
+.vscode/
+.idea/
+*.swp
+*.swo
+.DS_Store
+
+# Testes / cobertura
+.pytest_cache/
+.coverage
+htmlcov/
+.tox/
+.mypy_cache/
+.ruff_cache/
+
+# Notebooks
+.ipynb_checkpoints/
+
+# Splits gerados em runtime a partir do dataset versionado em data/raw/
+data/processed/*.csv
+!data/processed/.gitkeep
+
+# Modelos treinados
+models/*.pkl
+models/*.joblib
+models/*.onnx
+!models/.gitkeep
+
+# Reports HTML gerados
+reports/*.html
+!reports/.gitkeep
+
+# Logs
+*.log
+logs/
+
+# MLflow (tracking store local gerado em runtime)
+mlruns/
+mlartifacts/
+
+# Secrets / env
+.env
+.env.local
+*.pem
+*.key
+
+# Claude Code local
+.claude/
