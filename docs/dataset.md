@@ -57,3 +57,15 @@ Há desbalanceamento moderado (ACCOUNT é ~22% do total, CANCEL ~3,5%) — vou t
 ## Decisão de rótulo: `category`, não `intent`
 
 O enunciado pede classificar "o assunto do chamado". `category` (11 classes) mapeia melhor pra esse nível de granularidade do que `intent` (27 classes, mais específico que "assunto").
+
+## Vetorização do texto: por que TF-IDF
+
+O enunciado define o modelo (clássico, Scikit-learn/XGBoost) e as métricas (Acurácia, F1), mas não especifica como transformar o texto do ticket em número antes do treino — essa parte ficou em aberto, e decidimos como grupo seguir com **TF-IDF** (`sklearn.feature_extraction.text.TfidfVectorizer`, implementado em `src/features/tfidf.py`).
+
+Motivos da escolha:
+
+- É o par padrão para "texto + modelo clássico": leve, rápido de treinar e interpretável, sem exigir nenhuma dependência além do que já está no `pyproject.toml`.
+- Da pra extrair peso maior pra termos que são frequentes dentro de um ticket mas raros no dataset todo, o que ajuda a separar bem as categorias sem precisar de embeddings/redes neurais.
+- Usamos `max_features=5000`, `ngram_range=(1, 2)` e `min_df=2` como parâmetros de baseline: limitam a dimensionalidade, capturam algum contexto (bigramas) e cortam ruído de termos muito raros.
+
+Não é a única abordagem válida — embeddings (ex.: sentence-transformers) tendem a performar melhor em texto, mas fogem do espírito de "modelo clássico simples" que o enunciado pede, então ficou de fora por ora.

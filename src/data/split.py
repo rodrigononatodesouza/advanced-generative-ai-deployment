@@ -1,4 +1,10 @@
-"""Divide o dataset de tickets em treino e teste, estratificado por categoria."""
+"""Divide o dataset de tickets em treino e teste, estratificado por categoria.
+
+Essa divisao precisa acontecer ANTES de qualquer vetorizacao/treino,
+porque o conjunto de teste tem que simular dados que o modelo nunca viu.
+Se misturarmos treino e teste antes de separar, qualquer metrica depois
+fica otimista e nao reflete o desempenho real em producao.
+"""
 
 import json
 from pathlib import Path
@@ -6,6 +12,9 @@ from pathlib import Path
 import pandas as pd
 from sklearn.model_selection import train_test_split
 
+# __file__ e o caminho deste arquivo (src/data/split.py); subindo 2
+# niveis (data -> src -> raiz) chega na raiz do repo, independente de
+# onde o script for chamado.
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 SEED = 42
 TEST_SIZE = 0.2
@@ -19,11 +28,18 @@ REPORT_PATH = PROJECT_ROOT / "reports/split_summary.json"
 def main() -> None:
     raw = pd.read_csv(RAW_PATH)
 
+    # Ficamos so com o texto (ja traduzido pra pt-BR) e o rotulo de
+    # categoria - as outras colunas do dataset bruto (flags, intent,
+    # instruction_en) nao sao usadas no treino do classificador.
     data = raw.rename(columns={"instruction_pt": "text"})[["text", "category"]]
 
     if data["text"].isna().any() or (data["text"].str.strip() == "").any():
         raise ValueError("Existem linhas com texto vazio no dataset.")
 
+    # stratify=data["category"] garante que a proporcao de cada
+    # categoria fique igual no treino e no teste, mesmo com o
+    # desbalanceamento entre categorias (ACCOUNT ~22% vs CANCEL ~3,5%).
+    # random_state fixo (SEED) deixa o split reproduzivel entre rodadas.
     train, test = train_test_split(
         data,
         test_size=TEST_SIZE,
@@ -35,6 +51,8 @@ def main() -> None:
     train.to_csv(TRAIN_PATH, index=False)
     test.to_csv(TEST_PATH, index=False)
 
+    # Resumo em JSON pra auditar depois que o split saiu balanceado
+    # como esperado, sem precisar reabrir os CSVs e recalcular na mao.
     summary = {
         "seed": SEED,
         "test_size": TEST_SIZE,
