@@ -27,6 +27,9 @@ def synthetic_raw(tmp_path, monkeypatch):
     pd.DataFrame(rows).to_csv(raw_path, index=False)
 
     monkeypatch.setattr(split, "RAW_PATH", raw_path)
+    # Aponta pra um arquivo que nao existe, pra isolar do
+    # data/raw/tickets_pt_aumento_vocabulario.csv real do projeto.
+    monkeypatch.setattr(split, "AUGMENT_PATH", tmp_path / "sem_aumento.csv")
     monkeypatch.setattr(split, "TRAIN_PATH", tmp_path / "train.csv")
     monkeypatch.setattr(split, "TEST_PATH", tmp_path / "test.csv")
     monkeypatch.setattr(split, "REPORT_PATH", tmp_path / "split_summary.json")
@@ -65,6 +68,7 @@ def test_split_raises_on_empty_text(tmp_path, monkeypatch):
     )
 
     monkeypatch.setattr(split, "RAW_PATH", raw_path)
+    monkeypatch.setattr(split, "AUGMENT_PATH", tmp_path / "sem_aumento.csv")
     monkeypatch.setattr(split, "TRAIN_PATH", tmp_path / "train.csv")
     monkeypatch.setattr(split, "TEST_PATH", tmp_path / "test.csv")
     monkeypatch.setattr(split, "REPORT_PATH", tmp_path / "split_summary.json")
