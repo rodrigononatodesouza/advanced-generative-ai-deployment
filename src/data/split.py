@@ -20,6 +20,12 @@ SEED = 42
 TEST_SIZE = 0.2
 
 RAW_PATH = PROJECT_ROOT / "data/raw/tickets_pt.csv"
+# Arquivo pequeno, curado a mao, com frases que usam palavras ausentes
+# do dataset original (ex.: "rastreio", "enviado", "login") - ver
+# docs/dataset.md. Opcional: se nao existir, o split segue so com o
+# RAW_PATH normal (isso tambem mantem os testes antigos funcionando
+# sem precisar criar esse arquivo em tmp_path).
+AUGMENT_PATH = PROJECT_ROOT / "data/raw/tickets_pt_aumento_vocabulario.csv"
 TRAIN_PATH = PROJECT_ROOT / "data/processed/train.csv"
 TEST_PATH = PROJECT_ROOT / "data/processed/test.csv"
 REPORT_PATH = PROJECT_ROOT / "reports/split_summary.json"
@@ -32,6 +38,10 @@ def main() -> None:
     # categoria - as outras colunas do dataset bruto (flags, intent,
     # instruction_en) nao sao usadas no treino do classificador.
     data = raw.rename(columns={"instruction_pt": "text"})[["text", "category"]]
+
+    if AUGMENT_PATH.exists():
+        augment = pd.read_csv(AUGMENT_PATH)
+        data = pd.concat([data, augment], ignore_index=True)
 
     if data["text"].isna().any() or (data["text"].str.strip() == "").any():
         raise ValueError("Existem linhas com texto vazio no dataset.")

@@ -1,0 +1,31 @@
+text,category
+meu pedido já foi enviado,DELIVERY
+quando meu pedido vai ser enviado,DELIVERY
+qual o código de rastreio do meu pedido,DELIVERY
+como faço o rastreamento da minha entrega,DELIVERY
+o rastreamento do meu pedido não atualiza,DELIVERY
+meu pacote já foi despachado,DELIVERY
+meu pedido foi despachado hoje,DELIVERY
+o pacote ainda não chegou,DELIVERY
+meu produto chegou com atraso,DELIVERY
+meu produto já foi entregue,DELIVERY
+quero saber se meu pedido já foi entregue,DELIVERY
+"cadê meu pedido, ele já saiu para entrega",DELIVERY
+o status do meu rastreio não atualiza,DELIVERY
+quanto tempo depois do envio o pedido chega,DELIVERY
+a transportadora já saiu com meu pacote,DELIVERY
+quero saber se o pedido já foi enviado pelo correio,DELIVERY
+não consigo fazer login na minha conta,ACCOUNT
+esqueci minha senha de login,ACCOUNT
+não consigo acessar minha conta,ACCOUNT
+minha conta está bloqueada e não consigo entrar,ACCOUNT
+como faço para acessar meu perfil,ACCOUNT
+meu login não está funcionando,ACCOUNT
+"minha conta foi bloqueada, o que eu faço",ACCOUNT
+não consigo entrar no meu login,ACCOUNT
+quero cancelar minha assinatura,SUBSCRIPTION
+como cancelo minha assinatura do serviço,SUBSCRIPTION
+preciso cancelar meu plano de assinatura,SUBSCRIPTION
+"não quero mais ser assinante, como cancelo",SUBSCRIPTION
+quero encerrar minha assinatura mensal,SUBSCRIPTION
+como faço para cancelar minha assinatura premium,SUBSCRIPTION

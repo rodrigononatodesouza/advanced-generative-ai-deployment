@@ -1,32 +1,32 @@
 {
   "seed": 42,
   "test_size": 0.2,
-  "train_rows": 21497,
-  "test_rows": 5375,
+  "train_rows": 21521,
+  "test_rows": 5381,
   "train_category_counts": {
-    "ACCOUNT": 4789,
+    "ACCOUNT": 4795,
     "ORDER": 3190,
     "REFUND": 2394,
+    "DELIVERY": 1608,
     "CONTACT": 1599,
     "INVOICE": 1599,
-    "PAYMENT": 1598,
     "FEEDBACK": 1598,
-    "DELIVERY": 1595,
+    "PAYMENT": 1598,
     "SHIPPING": 1576,
-    "SUBSCRIPTION": 799,
+    "SUBSCRIPTION": 804,
     "CANCEL": 760
   },
   "test_category_counts": {
-    "ACCOUNT": 1197,
+    "ACCOUNT": 1199,
     "ORDER": 798,
     "REFUND": 598,
+    "DELIVERY": 402,
     "CONTACT": 400,
-    "PAYMENT": 400,
     "INVOICE": 400,
-    "DELIVERY": 399,
+    "PAYMENT": 400,
     "FEEDBACK": 399,
     "SHIPPING": 394,
-    "SUBSCRIPTION": 200,
+    "SUBSCRIPTION": 201,
     "CANCEL": 190
   }
 }

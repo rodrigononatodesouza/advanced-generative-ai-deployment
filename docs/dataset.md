@@ -69,3 +69,27 @@ Motivos da escolha:
 - Usamos `max_features=5000`, `ngram_range=(1, 2)` e `min_df=2` como parâmetros de baseline: limitam a dimensionalidade, capturam algum contexto (bigramas) e cortam ruído de termos muito raros.
 
 Não é a única abordagem válida — embeddings (ex.: sentence-transformers) tendem a performar melhor em texto, mas fogem do espírito de "modelo clássico simples" que o enunciado pede, então ficou de fora por ora.
+
+## O que cada categoria realmente significa (nem sempre é óbvio pelo nome)
+
+Testando a API manualmente com perguntas "naturais" (do jeito que um usuário real digitaria, sem seguir o padrão do dataset original), percebemos que algumas categorias não significam o que o nome sugere à primeira vista. Checando amostras reais de cada uma:
+
+| Categoria | O que é de verdade |
+|---|---|
+| `SHIPPING` | Gestão do **endereço** de entrega (editar/cadastrar endereço) — não é "status do envio" |
+| `DELIVERY` | Prazo/rastreio/status da entrega (quando chega, rastreamento, transportadora) |
+| `CANCEL` | Taxas e penalidades de cancelamento/rescisão de contrato — não é "cancelar um pedido" |
+| `SUBSCRIPTION` | Assinar/cancelar newsletter especificamente |
+| `ORDER` | Alterações no pedido em si, incluindo cancelar a compra (`"cancelar a compra"`/`"cancelar o pedido"` caem aqui, não em `CANCEL`) |
+
+Isso explica por que frases genéricas tipo "quero cancelar minha assinatura" (sem contexto de newsletter) e "meu pedido foi enviado?" classificavam errado antes do enriquecimento de vocabulário (próxima seção): o modelo não tinha visto frases assim, e sem elas as palavras mais genéricas da frase ("quero", "meu") empurravam a predição pra categoria mais frequente do treino (`ACCOUNT`, ~22% dos dados).
+
+## Enriquecimento de vocabulário
+
+**Por que foi necessário:** o dataset escolhido (Bitext, ver "Origem") é sintético/templated — gerado por tooling de NLG a partir de um número limitado de padrões de frase por intent, e depois traduzido automaticamente pra pt-BR. Isso deixa o vocabulário fraco: pouca variação de fraseado dentro de cada categoria. Na prática, isso significa que o modelo aprende bem o "jeito" de frase do dataset, mas erra perguntas naturais que um usuário real digitaria com outras palavras pro mesmo assunto.
+
+Comparando o vocabulário aprendido pelo TF-IDF com perguntas reais que testamos manualmente, achamos palavras comuns do dia a dia que **não existem em nenhuma linha do dataset inteiro** (nem treino, nem teste): `enviado`, `rastreio`, `rastreamento`, `entregue`, `despachado`, `login`, `acessar`, `bloqueada`.
+
+Pra reduzir esse ponto fraco sem trocar de dataset (ver seção "Origem"), criamos `data/raw/tickets_pt_aumento_vocabulario.csv`: um arquivo pequeno (30 linhas), curado à mão, com frases naturais que usam essas palavras ausentes, rotuladas na categoria correta (`DELIVERY` pra rastreio/entrega, `ACCOUNT` pra login/acesso, `SUBSCRIPTION` pra cancelamento genérico de assinatura — nesse último caso ampliamos um pouco o escopo original da categoria, que era só sobre newsletter). O `src/data/split.py` concatena esse arquivo com o `tickets_pt.csv` original antes de dividir em treino/teste, se o arquivo existir.
+
+Resultado: a métrica oficial (accuracy/F1 no split estratificado) não muda de forma perceptível — 30 linhas em ~27 mil não têm peso estatístico. O ganho aparece em perguntas fora do padrão do dataset: testamos frases novas (não usadas no enriquecimento) como "cadê meu pedido, já foi despachado?" e passaram a cair certo em `DELIVERY`. Mas não é uma solução completa: frases que usam sinônimos diferentes dos que adicionamos (ex.: "rastreio" sozinho, sem "pedido" por perto, ou "cancelar meu *plano*" em vez de "cancelar minha *assinatura*") ainda classificam errado — é uma limitação inerente de TF-IDF/bag-of-words, que não entende sinônimos, só casa palavras exatas. Resolver isso de verdade exigiria embeddings semânticos, fora do escopo de "modelo clássico" do enunciado.
