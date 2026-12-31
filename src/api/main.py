@@ -12,6 +12,7 @@ from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel, Field
 
 from src.features.tfidf import clean_text
+from src.guardrails.audit import log_block
 from src.guardrails.input_filters import check_input
 from src.guardrails.output_filters import check_output
 from src.rag.pipeline import DEFAULT_VECTORSTORE_DIR, answer as rag_answer
@@ -120,6 +121,7 @@ def chat(request: ChatRequest) -> ChatResponse:
     # e tamanho invalido antes de gastar quota do LLM).
     input_check = check_input(request.question)
     if not input_check.allowed:
+        log_block(stage="input", reason=input_check.reason, sample=request.question)
         return ChatResponse(
             answer="Pergunta bloqueada por politica de uso.",
             sources=[],
@@ -134,16 +136,20 @@ def chat(request: ChatRequest) -> ChatResponse:
     try:
         result = rag_answer(question=request.question)
     except Exception as exc:
+        reason = f"falha_backend: {type(exc).__name__}"
+        log_block(stage="backend", reason=reason, sample=request.question)
         return ChatResponse(
             answer="Nao consegui consultar o manual agora. Tenta de novo em alguns segundos.",
             sources=[],
             chunks_used=0,
             blocked=True,
-            block_reason=f"falha_backend: {type(exc).__name__}",
+            block_reason=reason,
         )
 
     # Guardrail de saida (barra vazamento de PII e respostas vazias).
     output_check = check_output(result["answer"])
+    if not output_check.allowed:
+        log_block(stage="output", reason=output_check.reason, sample=result["answer"])
     return ChatResponse(
         answer=output_check.answer,
         sources=result["sources"],

@@ -1,0 +1,58 @@
+name: RAG + Guardrails CI
+
+# Objetivo: toda vez que a Pessoa 2 mexe no pipeline RAG, os
+# guardrails sao validados automaticamente — sem precisar de chave
+# de LLM. Testes de chunker/guardrails/chat_endpoint (mockado) + a
+# demo executavel rodam em CI; teste end-to-end com Gemini fica so
+# local (consumiria quota).
+
+on:
+  push:
+    branches:
+      - main
+      - 'vitor/**'
+    paths:
+      - 'src/rag/**'
+      - 'src/guardrails/**'
+      - 'src/api/main.py'
+      - 'tests/test_rag_chunker.py'
+      - 'tests/test_guardrails.py'
+      - 'tests/test_chat_endpoint.py'
+      - 'scripts/demo_injection.py'
+      - 'pyproject.toml'
+      - '.github/workflows/rag-ci.yml'
+  pull_request:
+    paths:
+      - 'src/rag/**'
+      - 'src/guardrails/**'
+      - 'src/api/main.py'
+      - 'tests/test_rag_chunker.py'
+      - 'tests/test_guardrails.py'
+      - 'tests/test_chat_endpoint.py'
+      - 'scripts/demo_injection.py'
+      - 'pyproject.toml'
+
+jobs:
+  guardrails:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v3
+        with:
+          enable-cache: true
+
+      - name: Set up Python
+        run: uv python install 3.11
+
+      - name: Install dependencies
+        run: uv sync --extra dev
+
+      - name: Run guardrail + chunker tests
+        run: uv run pytest tests/test_guardrails.py tests/test_rag_chunker.py tests/test_chat_endpoint.py
+
+      - name: Run injection demo (fail if any case regresses)
+        # Exit code != 0 significa que algum ataque conhecido deixou
+        # de ser bloqueado — regressao real nos guardrails.
+        run: uv run python scripts/demo_injection.py

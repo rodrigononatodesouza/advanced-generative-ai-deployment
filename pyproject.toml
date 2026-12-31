@@ -32,6 +32,9 @@ dev = [
     "pytest-cov>=5.0.0",
     "ruff>=0.6.0",
     "httpx>=0.27.0",
+    # So pra scripts/make_example_pdf.py gerar o PDF ficticio da demo.
+    # Nao e usado pelo pipeline em producao.
+    "reportlab>=4.2.0",
 ]
 
 [tool.ruff]
