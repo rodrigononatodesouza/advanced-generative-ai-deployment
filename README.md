@@ -40,3 +40,42 @@ uv run mlflow ui
 ```
 
 Detalhes do dataset e da tradução em [`docs/dataset.md`](./docs/dataset.md); detalhes do modelo e das métricas em [`docs/modelo.md`](./docs/modelo.md).
+
+## Como reproduzir (Parte 2 - RAG + Guardrails)
+
+Pipeline de IA Generativa sobre manuais em PDF, exposto como endpoint
+`/chat` na mesma API FastAPI da Parte 1. Stack: LangChain + Chroma
+(persistido em disco) + sentence-transformers (`all-MiniLM-L6-v2`,
+embeddings locais) + Gemini 2.0 flash como LLM. Ao redor da chamada
+ao LLM existem guardrails de **entrada** (prompt injection, pedidos
+sensíveis) e de **saída** (PII: email, CPF, API key).
+
+```bash
+# chave do Gemini (free tier em https://aistudio.google.com/app/apikey)
+# Windows PowerShell:
+$env:GOOGLE_API_KEY = "sua_chave_aqui"
+# macOS/Linux:
+export GOOGLE_API_KEY="sua_chave_aqui"
+
+# 1. gera um PDF de exemplo em data/manuais/ (so pra teste local)
+uv run python scripts/make_example_pdf.py
+
+# 2. indexa o PDF no vectorstore (roda uma unica vez por manual)
+uv run python -m src.rag.index data/manuais/manual_exemplo.pdf
+
+# 3. sobe a API e testa /chat
+uv run uvicorn src.api.main:app --reload
+# http://127.0.0.1:8000/docs
+
+# demo dos guardrails (prompt injection bloqueando sem chamar LLM)
+uv run python scripts/demo_injection.py
+
+# testes (nao precisa de GOOGLE_API_KEY — usa monkeypatch)
+uv run pytest tests/test_guardrails.py tests/test_rag_chunker.py tests/test_chat_endpoint.py
+```
+
+Arquitetura, decisões de stack e **privacidade/LGPD aplicada ao LLM**
+em [`docs/rag.md`](./docs/rag.md). O trecho de LGPD mapeia os 7
+princípios de Cavoukian contra cada controle do pipeline (embeddings
+locais, chaves fora do código, PII bloqueado na saída, dado do
+Pessoa 4 nunca cruza o `/chat`).

@@ -8,6 +8,13 @@ from xgboost import XGBClassifier
 
 from src.api.main import app, artifacts
 
+
+@pytest.fixture(autouse=True)
+def _desliga_audit_log(monkeypatch):
+    # Guardrail audit escreve JSON Lines em logs/ por padrao; durante
+    # os testes a gente desliga via env var pra nao sujar o disco.
+    monkeypatch.setenv("GUARDRAIL_AUDIT", "0")
+
 TOY_TEXTS = [
     "quero cancelar minha assinatura",
     "cancelar a assinatura do servico",

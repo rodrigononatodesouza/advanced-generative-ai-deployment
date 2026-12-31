@@ -40,6 +40,11 @@ htmlcov/
 data/processed/*.csv
 !data/processed/.gitkeep
 
+# PDFs locais e vectorstore do RAG — nao versionamos (bloat + licenca)
+data/manuais/*.pdf
+!data/manuais/.gitkeep
+data/vectorstore/
+
 # Modelos treinados
 models/*.pkl
 models/*.joblib

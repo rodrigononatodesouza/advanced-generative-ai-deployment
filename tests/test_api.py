@@ -8,7 +8,13 @@ from src.api.main import app, artifacts
 def test_health_reports_model_loaded(client):
     response = client.get("/health")
     assert response.status_code == 200
-    assert response.json() == {"status": "ok", "model_loaded": True}
+    body = response.json()
+    # Checagem por subset: /health passou a expor tambem `rag_ready`
+    # depois do /chat entrar. Igualdade estrita quebraria toda vez que
+    # a API ganhasse um novo sinal; subset mantem o teste util sem
+    # forcar sincronizacao entre times.
+    assert body["status"] == "ok"
+    assert body["model_loaded"] is True
 
 
 def test_predict_returns_known_category(client, toy_artifacts):
