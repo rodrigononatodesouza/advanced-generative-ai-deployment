@@ -8,9 +8,9 @@ Chroma persiste em disco (data/vectorstore) para nao ter que
 reconstruir o indice a cada subida da API.
 """
 
-import shutil
 from pathlib import Path
 
+import chromadb
 from langchain_chroma import Chroma
 from langchain_core.documents import Document
 from langchain_core.embeddings import Embeddings
@@ -42,13 +42,25 @@ def build_vectorstore(
 ) -> Chroma:
     """Cria do zero um Chroma populado com os chunks fornecidos.
 
-    Qualquer indice antigo em `persist_directory` e apagado antes —
-    rodar `index_pdf` duas vezes no mesmo PDF nao deve duplicar os
-    chunks (o Chroma usaria UUIDs novos e indexaria por cima).
+    Reindexar e idempotente: a collection antiga e deletada via API
+    do Chroma antes da nova subir. A gente evita `shutil.rmtree` de
+    proposito — no Windows o SQLite/HNSW mantem lock em
+    `data_level0.bin` enquanto houver conexao aberta, e o rmtree
+    quebra com PermissionError.
     """
     persist_path = Path(persist_directory)
-    if persist_path.exists():
-        shutil.rmtree(persist_path)
+    persist_path.mkdir(parents=True, exist_ok=True)
+
+    client = chromadb.PersistentClient(path=str(persist_path))
+    try:
+        client.delete_collection(collection_name)
+    except Exception:
+        # Primeira indexacao: a collection ainda nao existe. O tipo
+        # da excecao varia entre versoes do Chroma (NotFoundError,
+        # ValueError), entao a gente ignora qualquer erro aqui — se
+        # falhar de verdade, o Chroma.from_documents abaixo tambem
+        # vai falhar e ai o erro aparece pro usuario.
+        pass
 
     embeddings = LocalEmbeddings()
     return Chroma.from_documents(
@@ -56,6 +68,7 @@ def build_vectorstore(
         embedding=embeddings,
         collection_name=collection_name,
         persist_directory=str(persist_path),
+        client=client,
     )
 
 
